@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wecom-sheet-sync-cli"
+version = "0.1.0"
+description = "A manual CLI and web console for synchronizing WeCom smart sheets."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["Pillow>=10.1"]
+
+[project.scripts]
+wecom-sheet-sync = "wecom_sheet_sync.manual:main"
+wecom-sheet-sync-share = "wecom_sheet_sync.shared_admin:main"
+
+[tool.setuptools]
+packages = ["wecom_sheet_sync"]
+
+[tool.setuptools.package-data]
+wecom_sheet_sync = ["ui/*.html", "ui/*.css", "ui/*.js"]

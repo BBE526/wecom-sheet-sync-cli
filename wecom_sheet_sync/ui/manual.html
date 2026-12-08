@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>总表工作台 · 同频</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/manual.css">
+  <link rel="stylesheet" href="/workbench-pages.css">
+  <link rel="stylesheet" href="/pending-page.css">
+  <script defer src="/workbench-pages.js"></script>
+  <script defer src="/pending-page.js"></script>
+  <script defer src="/manual.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <div class="app-shell">
+    <aside class="rail">
+      <a class="brand" href="#clients" aria-label="同频 · 总表工作台"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>同频</b></a>
+      <nav aria-label="主导航">
+        <a href="#clients" data-nav="clients"><span data-glyph="grid"></span><span>总表工作台</span></a>
+        <a href="#pending" data-nav="pending"><span data-glyph="pending"></span><span>未处理反馈</span></a>
+        <a href="#associations" data-nav="associations"><span data-glyph="link"></span><span>表格关联</span></a>
+        <a href="#reviews" data-nav="reviews"><span class="nav-icon" data-glyph="inbox"></span><span>人工队列</span><b id="nav-count" hidden></b></a>
+        <a href="#jobs" data-nav="jobs"><span data-glyph="clock"></span><span>运行记录</span></a>
+      </nav>
+      <div class="rail-tools"><button type="button" class="rail-tool" data-ui="theme" id="theme"></button></div>
+    </aside>
+    <div class="app-body">
+      <header class="scope-bar">
+        <div class="scope-identity"><span class="scope-mark" aria-hidden="true" data-glyph="layers"></span><div><span class="scope-label">当前 B 总表 <span id="target-status"></span></span><strong id="target-name">读取中…</strong></div></div>
+        <div class="scope-actions"><button class="btn" data-ui="targets"><span data-glyph="switch"></span><span>切换总表</span></button><span id="target-link"></span></div>
+      </header>
+      <div id="service-error" role="alert" hidden></div>
+      <main id="main" tabindex="-1"><div id="page-content" aria-busy="true"><div class="empty">正在读取工作台…</div></div></main>
+    </div>
+  </div>
+  <dialog id="wb-dialog" aria-labelledby="dialog-title"><header class="dialog-head"><h2 id="dialog-title"></h2><button type="button" data-ui="close" class="icon-btn" aria-label="关闭"><span data-glyph="close"></span></button></header><div id="dialog-body"></div><p id="dialog-error" role="alert" hidden></p></dialog>
+  <div id="live-toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
