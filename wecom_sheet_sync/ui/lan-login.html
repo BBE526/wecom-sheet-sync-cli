@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客户建表入口 · 同频</title>
+  <link rel="stylesheet" href="/manual.css">
+  <link rel="stylesheet" href="/team.css">
+  <script defer src="/lan-login.js"></script>
+</head>
+<body>
+  <a class="skip" href="#team-main">跳到主要内容</a>
+  <header class="team-bar">
+    <div class="team-bar-inner">
+      <div class="team-brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>同频</strong><span class="team-brand-caption">同事工作台</span>
+      </div>
+    </div>
+  </header>
+  <main id="team-main" tabindex="-1">
+    <section id="lan-login" aria-labelledby="lan-heading">
+      <h1 id="lan-heading">客户建表入口</h1>
+      <p class="team-intro" id="lan-hint">输入同事发给你的访问码，继续新建客户表。</p>
+      <form id="lan-login-form" method="post" action="/api/team/login">
+        <label for="lan-code">访问码</label>
+        <input id="lan-code" type="password" required autocapitalize="none" spellcheck="false"
+               autocomplete="off" aria-describedby="lan-hint lan-message">
+        <p id="lan-message" role="status"></p>
+        <button id="lan-enter" type="submit" class="primary" disabled>进入建表页面</button>
+        <noscript>请在浏览器中启用 JavaScript，再输入访问码。</noscript>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

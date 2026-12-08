@@ -56,7 +56,7 @@ def tailscale_status(binary, *args):
     return json.loads(result.stdout)
 
 
-def run():
+def production_workspace():
     directory = Path(os.environ["LOCALAPPDATA"]) / "WeComSheetSync" / "production"
     db = directory / "workspace.sqlite3"
     if not db.is_file():
@@ -70,6 +70,20 @@ def run():
     auth = subprocess.run([*cli_command(), "auth", "show", "--status"], capture_output=True, text=True, timeout=20)
     if auth.returncode or auth.stdout.strip() != "authorized":
         raise ValueError("正式企业微信尚未完成授权，请先在正式工作台扫码。")
+    return store, target
+
+
+def ensure_customer_template(store):
+    if store.setting("customer_template"):
+        return
+    url = input("首次建表需要固定模板，请粘贴正式 A 模板的数据子表链接（含两条预置信息）： ").strip()
+    if not url:
+        raise ValueError("尚未指定建表模板，本次未启动共享。")
+    print(ManualApp(store).pin_customer_template(url))
+
+
+def run():
+    store, target = production_workspace()
 
     binary = tailscale_binary()
     state = tailscale_status(binary, "status") or {}
@@ -85,12 +99,9 @@ def run():
     viewers = emails(input("谁可以查看未处理反馈？ "))
     if not creators and not viewers:
         raise ValueError("没有填写操作人，本次未启动共享。")
-    if creators and not store.setting("customer_template"):
-        url = input("首次建表需要固定模板，请粘贴正式 A 模板的数据子表链接（含两条预置信息）： ").strip()
-        if not url:
-            raise ValueError("尚未指定建表模板，本次未启动共享。")
-        print(ManualApp(store).pin_customer_template(url))
-    with make_server(db, BACKEND_PORT, origin=origin, creators=creators, viewers=viewers, target_id=target["docid"]) as server:
+    if creators:
+        ensure_customer_template(store)
+    with make_server(store.path, BACKEND_PORT, origin=origin, creators=creators, viewers=viewers, target_id=target["docid"]) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:

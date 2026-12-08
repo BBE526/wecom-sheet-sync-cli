@@ -102,9 +102,9 @@ def preview_login(request):
     return None
 
 
-def team_handler(app, target, origin, creators, viewers, preview_role):
+def team_handler(app, target, identify):
     class TeamHandler(BaseHTTPRequestHandler):
-        def reply(self, status, body, mime="application/json"):
+        def reply(self, status, body, mime="application/json", headers=()):
             payload = body if isinstance(body, bytes) else dump(body).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", mime + "; charset=utf-8")
@@ -113,22 +113,34 @@ def team_handler(app, target, origin, creators, viewers, preview_role):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Frame-Options", "DENY")
+            for name, value in headers:
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(payload)
 
         def access(self):
-            if preview_role:
-                principal = preview_login(self)
-                create = preview_role in ("creator", "both")
-                view = preview_role in ("viewer", "both")
-            else:
-                principal = proxy_login(self, origin)
-                create = principal in creators
-                view = principal in viewers
-            if principal and (create or view):
-                return principal, create, view
+            grant = identify(self)
+            if grant:
+                return grant
             self.reply(403, {"error": "请从已授权的同事入口访问。"})
             return None
+
+        def read_fields(self, expected):
+            if self.headers.get_content_type() != "application/json":
+                self.reply(415, {"error": "请使用 JSON 提交。"})
+                return None
+            try:
+                lengths = self.headers.get_all("Content-Length", [])
+                size = int(lengths[0]) if len(lengths) == 1 else 0
+                if not 1 <= size <= 4096 or self.headers.get_all("Transfer-Encoding"):
+                    raise ValueError()
+                body = json.loads(self.rfile.read(size).decode("utf-8"))
+                if not isinstance(body, dict) or body.keys() != expected:
+                    raise ValueError()
+                return body
+            except (ValueError, RecursionError):
+                self.reply(400, {"error": "提交的信息格式有误，请刷新页面后重试。"})
+                return None
 
         def do_GET(self):
             access = self.access()
@@ -168,18 +180,9 @@ def team_handler(app, target, origin, creators, viewers, preview_role):
             making = path == "/api/team/create"
             if (making and not create) or (not making and not view):
                 return self.reply(403, {"error": "此账号没有执行该操作的权限。"})
-            if self.headers.get_content_type() != "application/json":
-                return self.reply(415, {"error": "请使用 JSON 提交。"})
-            try:
-                lengths = self.headers.get_all("Content-Length", [])
-                size = int(lengths[0]) if len(lengths) == 1 else 0
-                if not 1 <= size <= 4096 or self.headers.get_all("Transfer-Encoding"):
-                    raise ValueError()
-                body = json.loads(self.rfile.read(size).decode("utf-8"))
-                if not isinstance(body, dict) or body.keys() != ({"title"} if making else {"client_id"}):
-                    raise ValueError()
-            except (ValueError, RecursionError):
-                return self.reply(400, {"error": "提交的信息格式有误，请刷新页面后重试。"})
+            body = self.read_fields({"title"} if making else {"client_id"})
+            if body is None:
+                return
             try:
                 if making:
                     title = body["title"].strip() if isinstance(body["title"], str) else ""
@@ -203,6 +206,20 @@ def team_handler(app, target, origin, creators, viewers, preview_role):
     return TeamHandler
 
 
+def team_workspace(db_path, target_id, transport_factory):
+    if not Path(db_path).is_file():
+        raise ValueError("请先在本机管理工作台关联 B 总表。")
+    if target_id is None:
+        current = ManualStore(db_path).setting("target")
+        target_id = current["docid"] if current else ""
+    store = ManualStore(db_path, target_id=target_id)
+    ref = store.setting("target")
+    if not ref:
+        raise ValueError("找不到已关联的 B 总表，请在本机管理工作台先关联。")
+    target = {"id": ref["docid"], "title": ref["name"]}
+    return TeamApp(store, transport_factory or ManualTransport), target
+
+
 def make_server(db_path, port, *, origin=None, creators=(), viewers=(), preview_role=None,
                 target_id=None, transport_factory=None):
     creators, viewers = login_set(creators), login_set(viewers)
@@ -213,21 +230,22 @@ def make_server(db_path, port, *, origin=None, creators=(), viewers=(), preview_
         raise ValueError("共享入口需要 HTTPS 地址和至少一位有明确权限的同事。")
     else:
         origin = https_origin(origin)
-    if not Path(db_path).is_file():
-        raise ValueError("请先在本机管理工作台关联 B 总表。")
     if not 0 <= port <= 65535:
         raise ValueError("本机端口应在 0 至 65535 之间。")
-    if target_id is None:
-        current = ManualStore(db_path).setting("target")
-        target_id = current["docid"] if current else ""
-    store = ManualStore(db_path, target_id=target_id)
-    ref = store.setting("target")
-    if not ref:
-        raise ValueError("找不到已关联的 B 总表，请在本机管理工作台先关联。")
-    target = {"id": ref["docid"], "title": ref["name"]}
-    app = TeamApp(store, transport_factory or ManualTransport)
-    handler = team_handler(app, target, origin, creators, viewers, preview_role)
-    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+
+    def identify(request):
+        if preview_role:
+            principal = preview_login(request)
+            create = preview_role in ("creator", "both")
+            view = preview_role in ("viewer", "both")
+        else:
+            principal = proxy_login(request, origin)
+            create = principal in creators
+            view = principal in viewers
+        return (principal, create, view) if principal and (create or view) else None
+
+    app, target = team_workspace(db_path, target_id, transport_factory)
+    server = ThreadingHTTPServer(("127.0.0.1", port), team_handler(app, target, identify))
     server.target = target
     return server
 
