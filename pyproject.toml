@@ -13,6 +13,7 @@ dependencies = ["Pillow>=10.1"]
 [project.scripts]
 wecom-sheet-sync = "wecom_sheet_sync.manual:main"
 wecom-sheet-sync-share = "wecom_sheet_sync.shared_admin:main"
+wecom-sheet-sync-team = "wecom_sheet_sync.team_portal:main"
 
 [tool.setuptools]
 packages = ["wecom_sheet_sync"]

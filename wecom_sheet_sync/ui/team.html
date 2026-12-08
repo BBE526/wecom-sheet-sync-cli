@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>同频 · 同事工作台</title>
+  <link rel="stylesheet" href="/manual.css">
+  <link rel="stylesheet" href="/workbench-pages.css">
+  <link rel="stylesheet" href="/pending-page.css">
+  <link rel="stylesheet" href="/team.css">
+  <script defer src="/pending-page.js"></script>
+  <script defer src="/team.js"></script>
+</head>
+<body>
+  <a class="skip" href="#team-main">跳到主要内容</a>
+  <header class="team-bar">
+    <div class="team-bar-inner">
+      <div class="team-brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>同频</strong><span class="team-brand-caption">同事工作台</span>
+      </div>
+      <nav id="team-nav" aria-label="工作台页面" hidden>
+        <a href="#create">新建客户表</a>
+        <a href="#pending">未处理反馈</a>
+      </nav>
+    </div>
+  </header>
+  <main id="team-main" tabindex="-1">
+    <div id="team-start" role="status">
+      <p id="team-start-message">正在读取访问权限…</p>
+      <button id="team-reload" type="button" class="btn" hidden>重新加载</button>
+    </div>
+    <noscript>请在浏览器中启用 JavaScript 以使用工作台。</noscript>
+    <section id="team-create" aria-labelledby="team-create-heading" hidden>
+      <h1 id="team-create-heading">新建客户表</h1>
+      <p class="team-intro">按统一模板创建客户 A 表，完成后会自动关联总表。</p>
+      <form id="team-create-form">
+        <label for="team-title">企业名称</label>
+        <input id="team-title" name="title" type="text" required maxlength="128" autocomplete="off" placeholder="输入企业全称">
+        <button id="team-create-button" class="primary" type="submit">创建客户表</button>
+      </form>
+      <p id="team-template-notice" role="status" hidden>当前建表模板不可用。请联系管理员固定模板并重启同事入口，再刷新本页。</p>
+      <div id="team-job" hidden>
+        <p role="status" id="team-job-message"></p>
+        <a id="team-result-link" class="text-link" target="_blank" rel="noopener noreferrer" hidden>打开新建的 A 表 <span aria-hidden="true">↗</span></a>
+        <button id="team-job-retry" class="quiet" type="button" hidden>重新查询进度</button>
+      </div>
+    </section>
+    <section id="team-pending" aria-label="未处理反馈" hidden>
+      <p id="team-scope" hidden></p>
+      <div id="team-pending-notice" role="status">
+        <h1>未处理反馈</h1>
+        <p id="team-pending-message">正在读取客户表…</p>
+        <button id="team-tables-retry" class="btn" type="button" hidden>刷新客户表</button>
+      </div>
+      <div id="team-pending-content"></div>
+    </section>
+  </main>
+</body>
+</html>

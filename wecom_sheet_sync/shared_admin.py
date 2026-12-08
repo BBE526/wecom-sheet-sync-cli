@@ -28,30 +28,41 @@ def https_origin(value):
     return "https://" + host + (f":{port}" if port not in (None,443) else "")
 
 
-def shared_handler(app, origin, operators):
-    origin = https_origin(origin)
+def login_set(values):
+    logins = {login.strip().casefold() for login in values}
+    if any(not re.fullmatch(r"[^\s@*,]+@[^\s@*,]+", login) for login in logins):
+        raise ValueError("请为每个操作人提供一个完整的 Tailscale 登录邮箱。")
+    return logins
+
+
+def proxy_login(request, origin):
+    # The backend is bound to loopback. Tailscale Serve replaces the identity
+    # headers for authenticated tailnet traffic before forwarding the request.
     authority = urlsplit(origin).netloc
     allowed_hosts = {authority} if ":" in authority else {authority, authority + ":443"}
-    logins = {login.strip().casefold() for login in operators}
-    if not logins or any(not re.fullmatch(r"[^\s@*,]+@[^\s@*,]+",login) for login in logins):
+    host = request.headers.get_all("Host", [])
+    login = request.headers.get_all("Tailscale-User-Login", [])
+    origins = request.headers.get_all("Origin", [])
+    if (request.client_address[0] != "127.0.0.1" or
+            request.headers.get_all("X-Forwarded-Proto") != ["https"] or
+            request.headers.get_all("Tailscale-Funnel-Request") or
+            len(host) != 1 or host[0].lower() not in allowed_hosts or len(login) != 1 or
+            (origins != [origin] if request.command == "POST" else origins not in ([], [origin]))):
+        return None
+    return login[0].casefold()
+
+
+def shared_handler(app, origin, operators):
+    origin = https_origin(origin)
+    logins = login_set(operators)
+    if not logins:
         raise ValueError("请为每个操作人提供一个完整的 Tailscale 登录邮箱。")
 
     class SharedHandler(handler(app)):
         access_denied = "请用获准的 Tailscale 账号从配置的 HTTPS 工作台地址访问。"
 
         def local(self):
-            # Serve forwards the external Host, overwrites the user identity and
-            # marks HTTPS requests. Only the loopback-bound Serve backend is trusted.
-            host = self.headers.get_all("Host", [])
-            login = self.headers.get_all("Tailscale-User-Login", [])
-            if (self.client_address[0] != "127.0.0.1" or
-                    self.headers.get_all("X-Forwarded-Proto") != ["https"] or
-                    self.headers.get_all("Tailscale-Funnel-Request") or
-                    len(host) != 1 or host[0].lower() not in allowed_hosts or
-                    len(login) != 1 or login[0].casefold() not in logins):
-                return False
-            origins = self.headers.get_all("Origin", [])
-            return origins == [origin] if self.command == "POST" else origins in ([],[origin])
+            return proxy_login(self, origin) in logins
 
         def health(self):
             return {"app":"wecom-shared-admin"}

@@ -28,8 +28,9 @@ class BusyError(ValueError):
 
 
 class ManualStore:
-    def __init__(self, path):
+    def __init__(self, path, *, target_id=None):
         self.path = Path(path).resolve()
+        self._fixed_target_id = target_id
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._snapshot = ContextVar("manual_store_read", default=None)
         with self.db() as db:
@@ -81,17 +82,20 @@ class ManualStore:
 
     def setting(self, key):
         with self.db() as db:
-            row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+            if key == "target" and self._fixed_target_id is not None:
+                row = db.execute("SELECT ref FROM targets WHERE docid=?", (self._fixed_target_id,)).fetchone()
+            else:
+                row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
         return json.loads(row[0]) if row else None
 
-    @staticmethod
-    def _active(db):
+    def _active(self, db):
+        if self._fixed_target_id is not None:
+            return self._fixed_target_id
         row = db.execute("SELECT value FROM settings WHERE key='target'").fetchone()
         return json.loads(row[0])["docid"] if row else ""
 
-    @classmethod
-    def _client_target(cls, db, cid):
-        active = cls._active(db)
+    def _client_target(self, db, cid):
+        active = self._active(db)
         if not db.execute("SELECT 1 FROM clients WHERE id=? AND target_id=? AND detached=0",
                           (cid, active)).fetchone():
             raise ValueError("这张 A 表未关联到当前 B 总表，请刷新后重试。")
@@ -253,9 +257,8 @@ class ManualStore:
                 db.executemany("INSERT INTO pairs(target_id,client,source,target) VALUES (?,?,?,?)",
                                ((target["docid"],cid,a,b) for a,b in pairs))
 
-    @classmethod
-    def _insert(cls, db, ref):
-        target = cls._active(db)
+    def _insert(self, db, ref):
+        target = self._active(db)
         if not target or db.execute("SELECT 1 FROM targets WHERE docid=?", (ref["docid"],)).fetchone():
             raise ValueError("请选择独立于 B 总表的客户文档。")
         try:

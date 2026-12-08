@@ -1,0 +1,72 @@
+.team-bar {
+  background: var(--top);
+  border-bottom: 1px solid var(--line);
+}
+.team-bar-inner, #team-main {
+  width: min(100%, 1160px);
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 64px);
+}
+.team-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  min-height: 69px;
+}
+.team-brand, #team-nav { display: flex; align-items: center; }
+.team-brand { gap: 10px; }
+.team-brand strong { font-size: 18px; }
+.team-brand-caption {
+  margin-left: 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+}
+#team-nav { gap: clamp(12px, 3vw, 28px); align-self: stretch; }
+#team-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+#team-nav a[aria-current="page"] { color: var(--ink); border-color: var(--accent); }
+#team-main { padding-block: clamp(32px, 6vw, 68px) 64px; }
+#team-main:focus { outline: none; }
+#team-create { max-width: 590px; }
+#team-create h1, #team-pending-notice h1 {
+  font-size: clamp(27px, 3vw, 38px);
+  line-height: 1.3;
+}
+.team-intro, #team-pending-notice p { margin-top: 9px; color: var(--muted); }
+#team-create-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 26px;
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#team-create-form label { font-weight: 600; }
+#team-title { width: 100%; padding: 10px 12px; }
+#team-create-button { margin-top: 10px; min-height: 42px; padding-inline: 18px; }
+#team-template-notice { margin-top: 14px; color: var(--warn); }
+#team-job {
+  margin-top: 20px;
+  border-left: 3px solid var(--accent);
+  padding: 3px 0 3px 14px;
+  overflow-wrap: anywhere;
+}
+#team-job[data-tone="error"] { border-color: var(--warn); }
+#team-job a, #team-job button, #team-tables-retry, #team-reload { margin-top: 8px; }
+#team-job button { padding-inline: 0; }
+#team-scope { margin-bottom: 14px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .team-bar-inner { flex-wrap: wrap; gap: 0; padding-top: 6px; }
+  .team-brand { min-height: 48px; }
+  #team-nav { width: 100%; }
+}
